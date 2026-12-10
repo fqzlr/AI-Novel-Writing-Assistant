@@ -6,7 +6,7 @@ export function RecordsScreen() {
   const isFollowUps = location.pathname.startsWith("/auto-director/follow-ups");
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-5">
+    <div className="mobile-screen-in">
       {isFollowUps ? <NotificationsView /> : <RecordsView />}
     </div>
   );
