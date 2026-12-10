@@ -17,7 +17,7 @@ import {
 import { CreationSetupProvider } from "@/components/onboarding/CreationSetupContext";
 import { useDemoSession } from "./demo/DemoRuntime";
 
-const MobileTerminal = lazy(() => import("@/mobile/terminal").then(module => ({ default: module.MobileTerminal })));
+const MobileAppShell = lazy(() => import("@/mobile/workbench").then(module => ({ default: module.MobileAppShell })));
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "ai-novel.sidebar.collapsed";
 const WORKSPACE_RAIL_COLLAPSED_STORAGE_KEY = "ai-novel.workspace-rail.collapsed";
@@ -88,11 +88,14 @@ export default function AppLayout() {
   }, [isNovelWorkspace, location.pathname]);
 
   if (isMobileViewport) {
-    return <TaskRecoveryProvider>
-      <AutoDirectorPauseNotificationWatcher />
-      <Suspense fallback={<AppRouteFallback />}><MobileTerminal /></Suspense>
-      <TaskRecoveryDialog />
-    </TaskRecoveryProvider>;
+    return <CreationSetupProvider>
+      <TaskRecoveryProvider>
+        <AutoDirectorPauseNotificationWatcher />
+        <LLMSelectionBootstrap />
+        <Suspense fallback={<AppRouteFallback />}><MobileAppShell /></Suspense>
+        <TaskRecoveryDialog />
+      </TaskRecoveryProvider>
+    </CreationSetupProvider>;
   }
 
   if (isNovelPreview) {

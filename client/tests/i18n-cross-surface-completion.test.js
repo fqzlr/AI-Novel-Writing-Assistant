@@ -30,7 +30,7 @@ import React,{act} from 'react';import {createRoot} from 'react-dom/client';
 import {MemoryRouter} from 'react-router-dom';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {setLocale,createUiMessageError} from './src/i18n';
 import Connection from './src/pages/knowledge/components/ConnectionTestControl';
-import {MobileRecords} from './src/mobile/terminal/MobileRecords';
+import {RecordsView} from './src/mobile/workbench/screens/RecordsView';
 import {InvocationDetail} from './src/pages/novelUsage/components/InvocationDetail';
 import {WorkspaceColumns} from './src/components/layout/resizableWorkspace/WorkspaceColumns';
 const task={id:'task-stable',kind:'novel_workflow',title:'保存的中文标题',status:'queued',progress:0.25,sourceRoute:'/novels/novel-stable/edit',currentStage:'原始中文阶段',uiMessages:{title:{key:'tasks:taskRecords'}}};
@@ -46,7 +46,7 @@ export async function mount(){
  q.setQueryData(['mobileRecords',undefined],{success:true,data:{items:[task]}});
  q.setQueryData(['novel-invocation','novel-stable','call-stable'],{success:true,data:invocation});
  const root=createRoot(document.getElementById('root'));const flush=fn=>act(async()=>{await fn?.();await new Promise(resolve=>setTimeout(resolve,10))});
- await flush(()=>root.render(<QueryClientProvider client={q}><MemoryRouter><Connection input={input} label='测试向量连接' hint='保留的测试说明' disabled={false} runTest={runTest}/><WorkspaceColumns layoutId='i18n-test' left={{label:'Panel width',initial:'240px',min:160}}><div>Panel</div><main>Content</main></WorkspaceColumns><MobileRecords/><InvocationDetail novelId='novel-stable' invocationId='call-stable' onJump={()=>{}}/></MemoryRouter></QueryClientProvider>));
+ await flush(()=>root.render(<QueryClientProvider client={q}><MemoryRouter><Connection input={input} label='测试向量连接' hint='保留的测试说明' disabled={false} runTest={runTest}/><WorkspaceColumns layoutId='i18n-test' left={{label:'Panel width',initial:'240px',min:160}}><div>Panel</div><main>Content</main></WorkspaceColumns><RecordsView/><InvocationDetail novelId='novel-stable' invocationId='call-stable' onJump={()=>{}}/></MemoryRouter></QueryClientProvider>));
  return {flush,locale:lng=>flush(()=>setLocale(lng)),finish:()=>flush(()=>resolveProbe({success:true,data:result})),calls:()=>calls,unchanged:()=>JSON.stringify({task,input,result,invocation})===before,cleanup:async()=>{await flush(()=>root.unmount());q.clear();await setLocale('zh-CN')}};
 }` }, bundle: true, platform: 'node', format: 'esm', packages: 'external', jsx: 'automatic', alias: { '@': path.join(clientDir, 'src') }, define: { 'import.meta.env': '{}' }, plugins: [nodeStyles], outfile: output, logLevel: 'silent' });
     harness = await (await import(pathToFileURL(output).href)).mount();
