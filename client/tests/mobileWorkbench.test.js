@@ -9,6 +9,7 @@ import { resolveMobileRoute } from "../src/mobile/workbench/mobileRoutes.ts";
 const clientDir = fileURLToPath(new URL("../", import.meta.url));
 const output = path.join(clientDir, "tests", `.mobile-workbench-${process.pid}.mjs`);
 let render;
+let renderGraph;
 before(async () => {
   const { build } = createRequire(import.meta.resolve("vite"))("esbuild");
   await build({ stdin: { resolveDir: clientDir, loader: "tsx", contents: `
@@ -17,11 +18,17 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MobileAppShell} from './src/mobile/workbench';
+import {WorldGraphView} from './src/mobile/workbench/screens/world/WorldGraphView';
 const book={id:'book',title:'测试小说',directorVersion:'v2',estimatedChapterCount:10,_count:{chapters:1},bookProgress:{writtenChapters:1,targetChapters:10},chapters:[{id:'chapter',order:1,title:'第一章',content:'已保存的正文。'}]};
 const task={id:'run',kind:'novel_workflow',title:'章节任务',status:'failed',pendingManualRecovery:true,progress:0.5,sourceRoute:'/lab/director/book',lastError:'需要重试'};
 const world={id:'w1',name:'测试世界观',worldType:'修真',version:2,description:'一个星核枯竭的修真王朝',status:'ready',layerStates:'{}',consistencyReport:null};
 const binding={recommendedEntryPoints:[],highPressureForces:[],suggestedLocationClusters:[],compatibleConflicts:[],forbiddenCombinations:[]};
 const structure={profile:{summary:'王朝崩塌前的世界',identity:'星核枯竭的修真王朝',tone:'暗黑史诗',themes:['复仇'],coreConflict:'星核枯竭引发的争夺'},rules:{summary:'力量来自星核',axioms:[{id:'r1',name:'星核债务',summary:'借力必还',cost:'寿命',boundary:'不可逆',enforcement:''}],taboo:[],sharedConsequences:[]},factions:[],forces:[],locations:[],relations:{forceRelations:[],locationControls:[]},metadata:{schemaVersion:1}};
+export function renderGraph() {
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const payload={worldId:'w1',factionGraph:{nodes:[{id:'f1',label:'天枢宗',type:'faction',summary:'守旧派把持星核'},{id:'f2',label:'星核司',type:'state'}],edges:[{source:'f1',target:'f2',relation:'敌对',tension:'争夺星核'}]},powerTree:[{level:'炼气',description:'最低一阶，借星核余烬'}],geographyMap:{nodes:[{id:'l1',label:'枯星城',directionHint:'center',terrain:'荒漠',risk:'高'}],edges:[]},timeline:[{year:'元年初',event:'星核熄灭'}]};
+ return renderToStaticMarkup(<QueryClientProvider client={client}><MemoryRouter><WorldGraphView payload={payload} loading={false}/></MemoryRouter></QueryClientProvider>);
+}
 export function render(path) {
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  client.setQueryData(['mobileShelf',1,''],{data:{items:[book],total:1,totalPages:1}});
@@ -37,7 +44,7 @@ export function render(path) {
  finally{client.clear();}
 }
 ` }, bundle: true, platform: "node", format: "esm", packages: "external", jsx: "automatic", alias: { "@": path.join(clientDir, "src") }, define: { "import.meta.env": "{}" }, outfile: output });
-  ({ render } = await import(pathToFileURL(output).href));
+  ({ render, renderGraph } = await import(pathToFileURL(output).href));
 });
 after(() => { if (fs.existsSync(output)) fs.unlinkSync(output); });
 
@@ -60,7 +67,7 @@ test("mobile route policy routes every workstation entry instead of hiding it be
   assert.deepEqual(resolveMobileRoute("/prompt-workbench"), { kind: "embedded", tab: "account" });
   assert.deepEqual(resolveMobileRoute("/worlds"), { kind: "world", worldId: null });
   assert.deepEqual(resolveMobileRoute("/worlds/w1/workspace"), { kind: "world", worldId: "w1" });
-  assert.deepEqual(resolveMobileRoute("/worlds/generator"), { kind: "embedded", tab: "tools" });
+  assert.deepEqual(resolveMobileRoute("/worlds/generator"), { kind: "worldCreate" });
   assert.deepEqual(resolveMobileRoute("/outlines"), { kind: "embedded", tab: "shelf" });
 });
 
@@ -79,6 +86,7 @@ test("mobile world workspace edits the handbook in place", () => {
   assert.match(html, /手册/);
   assert.match(html, /分层/);
   assert.match(html, /一致性/);
+  assert.match(html, /图谱/);
   assert.match(html, /世界观印象/);
   assert.match(html, /星核枯竭的修真王朝/);
   assert.match(html, /核心规则/);
@@ -123,4 +131,23 @@ test("mobile shell keeps the tool and account entries reachable", () => {
   const account = render("/mobile/account");
   assert.match(account, /界面语言/);
   assert.match(account, /href="\/settings"/);
+});
+
+test("mobile world wizard runs the three creation steps without a desktop hand-off", () => {
+  const html = render("/worlds/generator");
+  assert.match(html, /新建世界观/);
+  assert.match(html, /生成步骤/);
+  assert.match(html, /题材基础/);
+  assert.match(html, /创作方式/);
+  assert.match(html, /生成概念卡/);
+  assert.doesNotMatch(html, /请在电脑端|Advanced fields/);
+});
+
+test("mobile world graph draws the faction web and explains a tapped node", () => {
+  const html = renderGraph();
+  assert.match(html, /势力关系/);
+  assert.match(html, /<svg/);
+  assert.match(html, /天枢宗/);
+  assert.match(html, /敌对/);
+  assert.match(html, /点一个节点/);
 });

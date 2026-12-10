@@ -8,6 +8,7 @@ export type MobileRoute =
   | { kind: "chapter"; novelId: string; chapterId: string }
   | { kind: "novel"; novelId: string }
   | { kind: "world"; worldId: string | null }
+  | { kind: "worldCreate" }
   | { kind: "embedded"; tab: MobileTabKey | null };
 
 const SHELL_ROUTES: Array<{ pattern: string; screen: MobileTabKey }> = [
@@ -72,6 +73,10 @@ export function resolveMobileRoute(pathname: string): MobileRoute {
 
   if (pathname === "/novels/create" || pathname === "/create" || pathname === "/novels/auto-director") {
     return { kind: "create" };
+  }
+
+  if (pathname === "/worlds/generator") {
+    return { kind: "worldCreate" };
   }
 
   if (pathname === "/worlds") {

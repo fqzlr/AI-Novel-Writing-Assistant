@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Globe2, MoreHorizontal, Trash2 } from "lucide-react";
 import type { ParseKeys } from "i18next";
-import { deleteWorld, getWorldDetail, getWorldOverview, getWorldStructure } from "@/api/world";
+import { deleteWorld, getWorldDetail, getWorldOverview, getWorldStructure, getWorldVisualization } from "@/api/world";
 import { queryKeys } from "@/api/queryKeys";
 import { toast } from "@/components/ui/toast";
 import { useTranslation } from "@/i18n";
@@ -19,12 +19,14 @@ import { WorldLayersView } from "./WorldLayersView";
 import { WorldDeepeningView } from "./WorldDeepeningView";
 import { WorldConsistencyView } from "./WorldConsistencyView";
 import { WorldAssetsView } from "./WorldAssetsView";
+import { WorldGraphView } from "./WorldGraphView";
 
-type WorldSection = "handbook" | "overview" | "layers" | "deepening" | "consistency" | "assets";
+type WorldSection = "handbook" | "overview" | "graph" | "layers" | "deepening" | "consistency" | "assets";
 
 const SECTIONS: Array<{ key: WorldSection; labelKey: ParseKeys<"mobile"> }> = [
   { key: "handbook", labelKey: "worldSectionHandbook" },
   { key: "overview", labelKey: "worldSectionOverview" },
+  { key: "graph", labelKey: "worldSectionGraph" },
   { key: "layers", labelKey: "worldSectionLayers" },
   { key: "deepening", labelKey: "worldSectionDeepening" },
   { key: "consistency", labelKey: "worldSectionConsistency" },
@@ -54,6 +56,11 @@ export function WorldWorkspaceScreen({ worldId }: { worldId: string }) {
     queryFn: () => getWorldOverview(worldId),
     enabled: Boolean(worldId),
   });
+  const visualizationQuery = useQuery({
+    queryKey: queryKeys.worlds.visualization(worldId),
+    queryFn: () => getWorldVisualization(worldId),
+    enabled: Boolean(worldId) && section === "graph",
+  });
 
   const world = detailQuery.data?.data;
   const issues = useMemo(() => world?.consistencyIssues ?? [], [world?.consistencyIssues]);
@@ -69,6 +76,7 @@ export function WorldWorkspaceScreen({ worldId }: { worldId: string }) {
       queryClient.invalidateQueries({ queryKey: queryKeys.worlds.detail(worldId) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.worlds.structure(worldId) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.worlds.overview(worldId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.worlds.visualization(worldId) }),
     ]);
   };
 
@@ -183,6 +191,11 @@ export function WorldWorkspaceScreen({ worldId }: { worldId: string }) {
             structure={structureQuery.data?.data?.structure}
             onEditHandbook={() => changeSection("handbook")}
             onOpenLayers={() => changeSection("layers")}
+          />
+        ) : section === "graph" ? (
+          <WorldGraphView
+            payload={visualizationQuery.data?.data}
+            loading={visualizationQuery.isLoading}
           />
         ) : section === "layers" ? (
           <WorldLayersView worldId={worldId} world={world} layerStates={layerStates} invalidate={invalidateWorld} onDirtyChange={setDirty} />

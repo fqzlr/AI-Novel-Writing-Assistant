@@ -14,6 +14,7 @@ import { CreateNovelScreen } from "./screens/CreateNovelScreen";
 import { ChapterScreen } from "./screens/ChapterScreen";
 import { WorldListScreen } from "./screens/world/WorldListScreen";
 import { WorldWorkspaceScreen } from "./screens/world/WorldWorkspaceScreen";
+import { WorldCreateScreen } from "./screens/world/WorldCreateScreen";
 
 const TAB_BAR_PADDING = "pb-[calc(3.9rem+env(safe-area-inset-bottom))]";
 
@@ -36,6 +37,11 @@ export function MobileAppShell() {
   // The world workspace owns its sticky header and section switcher.
   if (route.kind === "world" && route.worldId) {
     return <WorldWorkspaceScreen worldId={route.worldId} />;
+  }
+
+  // The wizard owns its header and sticky action bar, without the tab bar.
+  if (route.kind === "worldCreate") {
+    return <WorldCreateScreen />;
   }
 
   // The book workspace renders its own sticky header (title, step nav, tools),
