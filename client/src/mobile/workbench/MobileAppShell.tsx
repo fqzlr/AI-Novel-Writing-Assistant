@@ -12,6 +12,8 @@ import { ToolsScreen } from "./screens/ToolsScreen";
 import { AccountScreen } from "./screens/AccountScreen";
 import { CreateNovelScreen } from "./screens/CreateNovelScreen";
 import { ChapterScreen } from "./screens/ChapterScreen";
+import { WorldListScreen } from "./screens/world/WorldListScreen";
+import { WorldWorkspaceScreen } from "./screens/world/WorldWorkspaceScreen";
 
 const TAB_BAR_PADDING = "pb-[calc(3.9rem+env(safe-area-inset-bottom))]";
 
@@ -31,6 +33,11 @@ export function MobileAppShell() {
     return <ChapterScreen novelId={route.novelId} chapterId={route.chapterId} />;
   }
 
+  // The world workspace owns its sticky header and section switcher.
+  if (route.kind === "world" && route.worldId) {
+    return <WorldWorkspaceScreen worldId={route.worldId} />;
+  }
+
   // The book workspace renders its own sticky header (title, step nav, tools),
   // so the shell stays out of the way here.
   if (route.kind === "novel") {
@@ -44,8 +51,9 @@ export function MobileAppShell() {
   }
 
   const embeddedHasTabBar = route.kind === "embedded" && Boolean(route.tab);
+  const isWorldList = route.kind === "world";
   // Creating a book is a focused task: no tab bar competing with the submit action.
-  const showTabBar = route.kind === "shell" || embeddedHasTabBar;
+  const showTabBar = route.kind === "shell" || embeddedHasTabBar || isWorldList;
   const showBackBar = route.kind === "create" || route.kind === "embedded";
 
   return (
@@ -83,6 +91,10 @@ export function MobileAppShell() {
           <div className="mobile-screen-in">
             <CreateNovelScreen />
           </div>
+        ) : isWorldList ? (
+          <div key="world-list" className="mobile-screen-in">
+            <WorldListScreen />
+          </div>
         ) : (
           <Suspense fallback={<AppRouteFallback />}>
             <Outlet />
@@ -92,7 +104,15 @@ export function MobileAppShell() {
 
       {showTabBar ? (
         <MobileTabBar
-          active={route.kind === "shell" ? route.screen : route.kind === "embedded" ? route.tab : "shelf"}
+          active={
+            route.kind === "shell"
+              ? route.screen
+              : route.kind === "embedded"
+                ? route.tab
+                : isWorldList
+                  ? "tools"
+                  : "shelf"
+          }
         />
       ) : null}
     </div>

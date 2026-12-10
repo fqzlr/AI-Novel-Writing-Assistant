@@ -19,12 +19,20 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MobileAppShell} from './src/mobile/workbench';
 const book={id:'book',title:'测试小说',directorVersion:'v2',estimatedChapterCount:10,_count:{chapters:1},bookProgress:{writtenChapters:1,targetChapters:10},chapters:[{id:'chapter',order:1,title:'第一章',content:'已保存的正文。'}]};
 const task={id:'run',kind:'novel_workflow',title:'章节任务',status:'failed',pendingManualRecovery:true,progress:0.5,sourceRoute:'/lab/director/book',lastError:'需要重试'};
+const world={id:'w1',name:'测试世界观',worldType:'修真',version:2,description:'一个星核枯竭的修真王朝',status:'ready',layerStates:'{}',consistencyReport:null};
+const binding={recommendedEntryPoints:[],highPressureForces:[],suggestedLocationClusters:[],compatibleConflicts:[],forbiddenCombinations:[]};
+const structure={profile:{summary:'王朝崩塌前的世界',identity:'星核枯竭的修真王朝',tone:'暗黑史诗',themes:['复仇'],coreConflict:'星核枯竭引发的争夺'},rules:{summary:'力量来自星核',axioms:[{id:'r1',name:'星核债务',summary:'借力必还',cost:'寿命',boundary:'不可逆',enforcement:''}],taboo:[],sharedConsequences:[]},factions:[],forces:[],locations:[],relations:{forceRelations:[],locationControls:[]},metadata:{schemaVersion:1}};
 export function render(path) {
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  client.setQueryData(['mobileShelf',1,''],{data:{items:[book],total:1,totalPages:1}});
  client.setQueryData(['mobileNovel','book'],{data:book});
  client.setQueryData(['mobileRecords',undefined],{data:{items:[task]}});
  client.setQueryData(['mobileNotifications'],{data:{items:[{itemType:'task',directorTaskId:'run',novelId:'book',novelTitle:'测试小说',reasonLabel:'暂停提醒',followUpSummary:'请查看本书任务'}]}});
+ client.setQueryData(['worlds'],{data:[world]});
+ client.setQueryData(['worlds','detail','w1'],{data:{...world,deepeningQA:[],consistencyIssues:[]}});
+ client.setQueryData(['worlds','structure','w1'],{data:{worldId:'w1',hasStructuredData:true,structure,bindingSupport:binding}});
+ client.setQueryData(['worlds','overview','w1'],{data:{worldId:'w1',summary:'王朝崩塌前的世界',sections:[]}});
+ client.setQueryData(['worlds','snapshots','w1'],{data:[]});
  try{return renderToStaticMarkup(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><MobileAppShell/></MemoryRouter></QueryClientProvider>);}
  finally{client.clear();}
 }
@@ -50,8 +58,32 @@ test("mobile route policy routes every workstation entry instead of hiding it be
 
   assert.deepEqual(resolveMobileRoute("/settings/models"), { kind: "embedded", tab: "account" });
   assert.deepEqual(resolveMobileRoute("/prompt-workbench"), { kind: "embedded", tab: "account" });
-  assert.deepEqual(resolveMobileRoute("/worlds"), { kind: "embedded", tab: "tools" });
+  assert.deepEqual(resolveMobileRoute("/worlds"), { kind: "world", worldId: null });
+  assert.deepEqual(resolveMobileRoute("/worlds/w1/workspace"), { kind: "world", worldId: "w1" });
+  assert.deepEqual(resolveMobileRoute("/worlds/generator"), { kind: "embedded", tab: "tools" });
   assert.deepEqual(resolveMobileRoute("/outlines"), { kind: "embedded", tab: "shelf" });
+});
+
+test("mobile world library opens the handbook without a desktop hand-off", () => {
+  const html = render("/worlds");
+  assert.match(html, /世界观库/);
+  assert.match(html, /测试世界观/);
+  assert.match(html, /打开手册/);
+  assert.match(html, /href="\/worlds\/w1\/workspace"/);
+  assert.doesNotMatch(html, /请在电脑端/);
+});
+
+test("mobile world workspace edits the handbook in place", () => {
+  const html = render("/worlds/w1/workspace");
+  assert.match(html, /世界观手册/);
+  assert.match(html, /手册/);
+  assert.match(html, /分层/);
+  assert.match(html, /一致性/);
+  assert.match(html, /世界观印象/);
+  assert.match(html, /星核枯竭的修真王朝/);
+  assert.match(html, /核心规则/);
+  assert.match(html, /主要势力/);
+  assert.doesNotMatch(html, /请在电脑端|Advanced fields/);
 });
 
 test("mobile shelf shows progress and the quick create entry without hiding the book workspace", () => {
