@@ -7,6 +7,7 @@ import { deleteWorld, getWorldDetail, getWorldOverview, getWorldStructure, getWo
 import { queryKeys } from "@/api/queryKeys";
 import { toast } from "@/components/ui/toast";
 import { useTranslation } from "@/i18n";
+import { featureFlags } from "@/config/featureFlags";
 import { MobileEmpty } from "../../components/MobileEmpty";
 import { MobileSheet } from "../../components/MobileSheet";
 import { MobileSkeleton } from "../../components/MobileSkeleton";
@@ -69,6 +70,10 @@ export function WorldWorkspaceScreen({ worldId }: { worldId: string }) {
     [issues, world?.consistencyReport],
   );
   const layerStates = useMemo(() => parseLayerStates(world?.layerStates), [world?.layerStates]);
+  const visibleSections = useMemo(
+    () => (featureFlags.worldVisEnabled ? SECTIONS : SECTIONS.filter((item) => item.key !== "graph")),
+    [],
+  );
 
   const invalidateWorld = async () => {
     await Promise.all([
@@ -146,7 +151,7 @@ export function WorldWorkspaceScreen({ worldId }: { worldId: string }) {
           </div>
           <nav aria-label={t("worldSectionsLabel")} className="pb-2">
             <MobileChoiceRow>
-              {SECTIONS.map((item) => (
+              {visibleSections.map((item) => (
                 <MobileChoiceChip key={item.key} active={section === item.key} onClick={() => changeSection(item.key)}>
                   {t(item.labelKey, { defaultValue: "" })}
                   {dirty && section === item.key ? " ·" : ""}

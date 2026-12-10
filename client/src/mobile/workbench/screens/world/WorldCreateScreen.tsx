@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronDown, Loader2, Minus, Plus } from "lucide-react";
 import type {
@@ -23,6 +23,7 @@ import {
   type WorldInspirationAnalysisResult,
 } from "@/api/world";
 import { queryKeys } from "@/api/queryKeys";
+import { featureFlags } from "@/config/featureFlags";
 import { useSSE } from "@/hooks/useSSE";
 import { useLLMStore } from "@/store/llmStore";
 import { toast } from "@/components/ui/toast";
@@ -170,6 +171,7 @@ export function WorldCreateScreen() {
     WORLD_SKELETON_PRESET_COUNTS.standard,
   );
   const [skeleton, setSkeleton] = useState<WorldSkeletonGenerationPayload | null>(null);
+
 
   const {
     genreTreeQuery,
@@ -382,6 +384,11 @@ export function WorldCreateScreen() {
       : t("worldCreateAnalyze");
 
   const canGenerate = Boolean(concept) && !generateMutation.isPending;
+
+  // The wizard flag mirrors the desktop route guard: without it, fall back to the library.
+  if (!featureFlags.worldWizardEnabled) {
+    return <Navigate to="/worlds" replace />;
+  }
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
