@@ -124,5 +124,9 @@ export default {
   "creating": "Creating…",
   "createFailed": "Could not create the book. Try again.",
   "titleRequired": "Enter a title first.",
+  "editManuscript": "Edit text",
+  "backToBook": "Back to book",
+  "saveManuscriptFailed": "Could not save the text. Try again.",
+  "loadSavedManuscriptConfirm": "Loading the saved text replaces your unsaved edits. Continue?",
 
 } as const;

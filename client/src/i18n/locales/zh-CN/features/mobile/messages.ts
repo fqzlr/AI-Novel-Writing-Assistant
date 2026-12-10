@@ -124,5 +124,9 @@ export default {
   "creating": "正在创建…",
   "createFailed": "创建失败，请重试。",
   "titleRequired": "先填写书名。",
+  "editManuscript": "编辑正文",
+  "backToBook": "返回本书",
+  "saveManuscriptFailed": "正文保存失败，请重试。",
+  "loadSavedManuscriptConfirm": "载入新正文会替换本机未保存的修改，是否继续？",
 
 } as const;

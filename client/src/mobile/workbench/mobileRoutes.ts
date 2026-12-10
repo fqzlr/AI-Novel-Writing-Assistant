@@ -5,6 +5,7 @@ export type MobileTabKey = "shelf" | "records" | "tools" | "account";
 export type MobileRoute =
   | { kind: "shell"; screen: MobileTabKey }
   | { kind: "create" }
+  | { kind: "chapter"; novelId: string; chapterId: string }
   | { kind: "novel"; novelId: string }
   | { kind: "embedded"; tab: MobileTabKey | null };
 
@@ -20,7 +21,6 @@ const SHELL_ROUTES: Array<{ pattern: string; screen: MobileTabKey }> = [
 
 const NOVEL_ROUTE_PATTERNS = [
   "/novels/:id/edit",
-  "/novels/:id/chapters/:chapterId",
   "/novels/:id/preview",
   "/novels/:id/simple",
   "/novels/:id/story",
@@ -71,6 +71,15 @@ export function resolveMobileRoute(pathname: string): MobileRoute {
 
   if (pathname === "/novels/create" || pathname === "/create" || pathname === "/novels/auto-director") {
     return { kind: "create" };
+  }
+
+  const chapterMatch = matchPath("/novels/:id/chapters/:chapterId", pathname);
+  if (chapterMatch?.params.id && chapterMatch.params.chapterId) {
+    return {
+      kind: "chapter",
+      novelId: decodeURIComponent(chapterMatch.params.id),
+      chapterId: decodeURIComponent(chapterMatch.params.chapterId),
+    };
   }
 
   for (const pattern of NOVEL_ROUTE_PATTERNS) {

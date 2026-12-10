@@ -11,6 +11,7 @@ import { RecordsScreen } from "./screens/RecordsScreen";
 import { ToolsScreen } from "./screens/ToolsScreen";
 import { AccountScreen } from "./screens/AccountScreen";
 import { CreateNovelScreen } from "./screens/CreateNovelScreen";
+import { ChapterScreen } from "./screens/ChapterScreen";
 
 const TAB_BAR_PADDING = "pb-[calc(4.75rem+env(safe-area-inset-bottom))]";
 
@@ -19,6 +20,10 @@ export function MobileAppShell() {
   const navigate = useNavigate();
   const { t } = useTranslation("mobile");
   const route = resolveMobileRoute(location.pathname);
+
+  if (route.kind === "chapter") {
+    return <ChapterScreen novelId={route.novelId} chapterId={route.chapterId} />;
+  }
 
   if (route.kind === "novel") {
     return (

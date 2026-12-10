@@ -22,6 +22,7 @@ const task={id:'run',kind:'novel_workflow',title:'章节任务',status:'failed',
 export function render(path) {
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  client.setQueryData(['mobileShelf',1,''],{data:{items:[book],total:1,totalPages:1}});
+ client.setQueryData(['mobileNovel','book'],{data:book});
  client.setQueryData(['mobileRecords',undefined],{data:{items:[task]}});
  client.setQueryData(['mobileNotifications'],{data:{items:[{itemType:'task',directorTaskId:'run',novelId:'book',novelTitle:'测试小说',reasonLabel:'暂停提醒',followUpSummary:'请查看本书任务'}]}});
  try{return renderToStaticMarkup(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><MobileAppShell/></MemoryRouter></QueryClientProvider>);}
@@ -43,8 +44,8 @@ test("mobile route policy routes every workstation entry instead of hiding it be
   assert.deepEqual(resolveMobileRoute("/novels/create"), { kind: "create" });
   assert.deepEqual(resolveMobileRoute("/novels/auto-director"), { kind: "create" });
 
+  assert.deepEqual(resolveMobileRoute("/novels/book/chapters/chapter"), { kind: "chapter", novelId: "book", chapterId: "chapter" });
   assert.equal(resolveMobileRoute("/novels/book/edit").kind, "novel");
-  assert.equal(resolveMobileRoute("/novels/book/chapters/chapter").kind, "novel");
   assert.equal(resolveMobileRoute("/novels/book/revision").kind, "novel");
 
   assert.deepEqual(resolveMobileRoute("/settings/models"), { kind: "embedded", tab: "account" });
@@ -71,6 +72,14 @@ test("mobile records stay read only and link back to the source page", () => {
   const notifications = render("/auto-director/follow-ups");
   assert.match(notifications, /暂停提醒/);
   assert.match(notifications, /href="\/novels\/book\/edit"/);
+});
+
+test("mobile chapter opens a full screen reader with an edit entry", () => {
+  const html = render("/novels/book/chapters/chapter");
+  assert.match(html, /已保存的正文/);
+  assert.match(html, /编辑正文/);
+  assert.match(html, /返回本书/);
+  assert.doesNotMatch(html, /导出|批量拆章|API Key|角色表单/);
 });
 
 test("mobile shell keeps the tool and account entries reachable", () => {
