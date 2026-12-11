@@ -623,3 +623,52 @@ export async function testLLMConnection(payload: {
   >("/llm/test", payload);
   return data;
 }
+
+/** WorkBuddy CLI（本地桥）状态：桥本身 + 登录态。 */
+export interface WorkBuddyCliBridgeInfo {
+  online: boolean;
+  endpoint: string;
+  port: number;
+  cliVersion: string;
+  cliSource: string;
+  cliSourceLabel: string;
+  runtimeMode: string;
+  defaultModel: string;
+  models: string[];
+  aliases: Record<string, string>;
+  note: string;
+  configPath: string;
+  error: string | null;
+}
+
+export interface WorkBuddyCliLoginInfo {
+  running: boolean;
+  authenticated: boolean | null;
+  nickname: string;
+  authUrl: string;
+  methodId: string;
+  error: string | null;
+  startedAt: number | null;
+  finishedAt: number | null;
+}
+
+export interface WorkBuddyCliStatus {
+  bridge: WorkBuddyCliBridgeInfo;
+  login: WorkBuddyCliLoginInfo;
+}
+
+export async function getWorkBuddyCliStatus() {
+  const { data } = await apiClient.get<ApiResponse<WorkBuddyCliStatus>>("/settings/workbuddy-cli/status");
+  return data;
+}
+
+/**
+ * 发起授权。
+ * @param force 已登录时默认直接拒绝（避免把正在用的令牌作废）；切账号时传 true 才真的重新授权。
+ */
+export async function startWorkBuddyCliLogin(methodId: "internal" | "external" = "internal", force = false) {
+  const { data } = await apiClient.post<
+    ApiResponse<{ authUrl: string; running: boolean; methodId: string; error: string | null }>
+  >("/settings/workbuddy-cli/login", { methodId, force });
+  return data;
+}

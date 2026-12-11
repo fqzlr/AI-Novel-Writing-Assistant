@@ -71,6 +71,7 @@ import {
   saveWorldGenerationTimeoutSettings,
 } from "../services/settings/worldGeneration/timeoutSettings";
 import { registerCustomProviderRoutes } from "./settings/customProviderRoutes";
+import { registerWorkBuddyCliRoutes } from "./settings/workbuddyCliRoutes";
 import { registerLLMSelectionRoutes } from "./settings/llmSelectionRoutes";
 import { registerModelProxyRoutes } from "./settings/modelProxyRoutes";
 import {registerChapterBudgetSettingsRoutes} from "./settings/chapterBudgetRoutes";
@@ -356,6 +357,7 @@ function buildCustomProviderStatus(item: {
 
 router.use(authMiddleware);
 registerCustomProviderRoutes(router);
+registerWorkBuddyCliRoutes(router);
 registerModelCompatibilityRoutes(router);
 registerInvocationHistoryRoutes(router);
 registerLLMSelectionRoutes(router);

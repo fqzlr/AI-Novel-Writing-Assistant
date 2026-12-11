@@ -2,9 +2,11 @@ import type { UiMessage } from "@ai-novel/shared/types/api";
 import UiText from "@/components/i18n/LocalizedText";
 import { i18n as uiI18n, useTranslation as useUiTranslation, toUiText as uiTextValue } from "@/i18n";
 import { useMemo, useState } from "react";
-import { Plus, PlugZap, ServerCog, Sparkles } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, Plus, PlugZap, ScanLine, ServerCog, Sparkles } from "lucide-react";
 import type { LLMProvider, ReasoningEffort } from "@ai-novel/shared/types/llm";
-import type { APIKeyStatus, ProviderBalanceStatus } from "@/api/settings";
+import { createCustomProvider, type APIKeyStatus, type ProviderBalanceStatus } from "@/api/settings";
+import { queryKeys } from "@/api/queryKeys";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +14,10 @@ import { AppDialogContent, Dialog } from "@/components/ui/dialog";
 import { AUTO_DIRECTOR_MOBILE_CLASSES } from "@/mobile/autoDirector";
 import { cn } from "@/lib/utils";
 import ProviderStatusCard, { type ProviderCardViewModel } from "./ProviderStatusCard";
+import WorkBuddyCliCard from "./WorkBuddyCliCard";
+
+/** 本地 CLI 桥对应的厂商 id（由服务端自动生成的固定命名）。 */
+const WORKBUDDY_CLI_PROVIDER = "custom_workbuddy_cli";
 
 export default function ProviderSettingsSection(props: {
   embedded?: boolean;
@@ -55,6 +61,24 @@ export default function ProviderSettingsSection(props: {
     removingProvider,
   } = props;
   const [isAddProviderOpen, setIsAddProviderOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const hasWorkBuddyCli = providers.some((item) => item.provider === WORKBUDDY_CLI_PROVIDER);
+  const createWorkBuddyCliMutation = useMutation({
+    mutationFn: () => createCustomProvider({
+      name: "WorkBuddy CLI",
+      baseURL: "http://127.0.0.1:8787/v1",
+      model: "hy4std",
+      authMode: "bearer",
+      key: "wbcli-local",
+      isActive: true,
+    }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.apiKeys });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.llm.providers });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.quickSetup });
+      setIsAddProviderOpen(false);
+    },
+  });
   const balanceMap = new Map(balances.map((item) => [item.provider, item]));
   const viewModels: ProviderCardViewModel[] = providers.map((provider) => {
     const balance = balanceMap.get(provider.provider);
@@ -108,19 +132,31 @@ export default function ProviderSettingsSection(props: {
       </CardHeader>
       <CardContent className={cn("grid min-w-0 gap-4 pt-5 md:grid-cols-2", embedded && "px-0 pb-0")}>
         {visibleViewModels.map((item) => (
-          <ProviderStatusCard
-            key={item.provider.provider}
-            item={item}
-            onOpenConfig={onOpenConfig}
-            onTest={onTest}
-            onRefreshModels={onRefreshModels}
-            onRefreshBalance={onRefreshBalance}
-            onSetReasoning={onSetReasoning}
-            onSetHiddenModels={onSetHiddenModels}
-            onRemove={() => onRemoveProvider(item.provider)}
-            isRemoving={removingProvider === item.provider.provider}
-            isRefreshingModels={refreshingModelProvider === item.provider.provider}
-          />
+          item.provider.provider === WORKBUDDY_CLI_PROVIDER ? (
+            <WorkBuddyCliCard
+              key={item.provider.provider}
+              provider={item.provider}
+              onTest={onTest}
+              isTesting={item.isTesting}
+              testResult={item.testResult}
+              onRemove={() => onRemoveProvider(item.provider)}
+              isRemoving={removingProvider === item.provider.provider}
+            />
+          ) : (
+            <ProviderStatusCard
+              key={item.provider.provider}
+              item={item}
+              onOpenConfig={onOpenConfig}
+              onTest={onTest}
+              onRefreshModels={onRefreshModels}
+              onRefreshBalance={onRefreshBalance}
+              onSetReasoning={onSetReasoning}
+              onSetHiddenModels={onSetHiddenModels}
+              onRemove={() => onRemoveProvider(item.provider)}
+              isRemoving={removingProvider === item.provider.provider}
+              isRefreshingModels={refreshingModelProvider === item.provider.provider}
+            />
+          )
         ))}
         {!visibleViewModels.length ? (
           <div className="rounded-xl border border-dashed bg-background/70 p-6 text-center text-sm text-muted-foreground md:col-span-2">
@@ -151,6 +187,22 @@ export default function ProviderSettingsSection(props: {
                 <div className="mt-2 text-xs text-muted-foreground"><UiText namespace="settingsPages" messageKey="recommendedModel" values={{defaultModel: (provider.defaultModel)}} /></div>
               </button>
             ))}
+            {hasWorkBuddyCli ? null : (
+              <button
+                type="button"
+                className="rounded-xl border border-primary/30 bg-primary/[0.04] p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary/5 hover:shadow-sm"
+                disabled={createWorkBuddyCliMutation.isPending}
+                onClick={() => createWorkBuddyCliMutation.mutate()}
+              >
+                <div className="flex items-center gap-2 font-medium">
+                  <ScanLine className="h-4 w-4 text-primary" /> WorkBuddy CLI（扫码登录）
+                  {createWorkBuddyCliMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> : null}
+                </div>
+                <div className="mt-2 text-xs text-muted-foreground">
+                  本地桥已就绪，不用填 API Key，微信扫码即可接入会员额度
+                </div>
+              </button>
+            )}
             <button
               type="button"
               className="rounded-xl border border-dashed bg-background p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-primary/5 hover:shadow-sm"

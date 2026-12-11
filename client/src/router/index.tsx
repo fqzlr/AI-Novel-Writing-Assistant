@@ -104,6 +104,10 @@ const routes: RouteObject[] = [
       { path: "settings/maintenance", element: <MaintenanceSettingsPage /> },
       { path: "settings/appearance", element: <AppearanceSettingsPage /> },
       { path: "settings", element: <SettingsOverviewPage /> },
+      // Rendered by the mobile shell: these two entries only exist so that the
+      // bottom tab bar can own a shareable URL. Desktop visitors fall back home.
+      { path: "mobile/tools", element: <Navigate to="/" replace /> },
+      { path: "mobile/account", element: <Navigate to="/" replace /> },
       { path: "worlds", element: <WorldList /> },
       {
         path: "worlds/generator",

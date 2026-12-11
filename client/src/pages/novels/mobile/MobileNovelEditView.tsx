@@ -1,8 +1,9 @@
 import { i18n as uiI18n, useTranslation as useUiTranslation, toUiText as uiTextValue, formatNumber } from "@/i18n";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DirectorVersionControl from "@/components/directorVersion/DirectorVersionControl";
 import DirectorStepCalibrationDialog from "../components/DirectorStepCalibrationDialog";
-import { Loader2, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, Loader2, MoreHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import {
 
 export default function MobileNovelEditView(props: NovelEditViewProps) {
   useUiTranslation("mobile");
+  const navigate = useNavigate();
   const {
     id,
     activeTab,
@@ -125,12 +127,22 @@ export default function MobileNovelEditView(props: NovelEditViewProps) {
 
   return (
     <div className="mobile-page-novel-edit min-h-screen bg-background px-4 pb-28 pt-3">
-      <header className="mobile-novel-workspace-header sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 pb-3 pt-2 backdrop-blur">
+      <header className="mobile-novel-workspace-header sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/95 px-4 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur">
         <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold text-foreground">{novelTitle}</h1>
-            <DirectorVersionControl novelId={id} version="v1" />
-            <p className="mt-0.5 text-xs text-muted-foreground">{statusText}</p>
+          <div className="flex min-w-0 items-start gap-1.5">
+            <button
+              type="button"
+              onClick={() => navigate("/novels")}
+              aria-label={uiI18n.t("backToShelf", {ns: "mobile"})}
+              className="-ml-2 -mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowLeft className="h-[18px] w-[18px]" aria-hidden />
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-semibold text-foreground">{novelTitle}</h1>
+              <DirectorVersionControl novelId={id} version="v1" />
+              <p className="mt-0.5 text-xs text-muted-foreground">{statusText}</p>
+            </div>
           </div>
           <Dialog open={isToolsOpen} onOpenChange={setIsToolsOpen}>
             <DialogTrigger asChild>

@@ -239,12 +239,12 @@ function assertClassIncludes(className, expectedClass, message) {
   );
 }
 
-test("mobile AppLayout enters the quick terminal before desktop workbenches", () => {
+test("mobile AppLayout enters the workbench shell before desktop workbenches", () => {
   assert.match(appLayout, /useIsMobileViewport/);
-  assert.match(appLayout, /MobileTerminal/);
+  assert.match(appLayout, /MobileAppShell/);
   assert.match(appLayout, /if \(isMobileViewport\)/);
   assert.ok(appLayout.indexOf("if (isMobileViewport)") < appLayout.indexOf("if (isNovelPreview)"));
-  assert.doesNotMatch(appLayout, /MobileSiteShell/);
+  assert.doesNotMatch(appLayout, /MobileSiteShell|MobileTerminal/);
 });
 
 test("every routed page has a route-specific mobile CSS landing point", () => {
