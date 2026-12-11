@@ -1,0 +1,8 @@
+{
+  "name": "wbcli-runtime",
+  "private": true,
+  "description": "独立的 WorkBuddy CLI runtime，供 wbcli 桥探测使用，不再依赖其他软件安装目录",
+  "dependencies": {
+    "@tencent-ai/codebuddy-code": "^2.190.0"
+  }
+}
